@@ -1,21 +1,20 @@
 {
-  "name": "mmm-shabbat",
+  "name": "MMM-boiler",
   "version": "1.0.0",
-  "description": "Shabbat times for MagicMirror2",
+  "description": "Home water heater (boiler) state for MagicMirror2",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sheyabernstein/mmm-shabbat.git"
+    "url": "git+https://github.com/glissak/MMM-boiler.git"
   },
   "keywords": [
     "MagicMirror",
-    "Shabbat",
-    "Hebrew",
-    "Jewish",
+    "boiler",
+    "water heater"
   ],
-  "author": "sheyabernstein",
+  "author": "Gal Lissak",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/sheyabernstein/mmm-shabbat/issues"
+    "url": "https://github.com/glissak/MMM-boiler/issues"
   },
-  "homepage": "https://github.com/sheyabernstein/mmm-shabbat#readme"
+  "homepage": "https://github.com/glissak/MMM-boiler#readme"
 }
