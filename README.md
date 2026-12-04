@@ -31,7 +31,8 @@ No `npm install` is needed.
 | Option | Default | Description |
 | --- | --- | --- |
 | `url` | none | Address that returns the data (required) |
-| `updateInterval` | 30 minutes | Refresh interval, in milliseconds |
+| `updateInterval` | 30 minutes | Time between requests while the boiler is on, in milliseconds |
+| `idleInterval` | 10 seconds | Time between requests while the boiler is off, in milliseconds; never shorter than `updateInterval` |
 | `animationSpeed` | `1000` | Fade time when the display changes, in milliseconds |
 | `initialLoadDelay` | `1000` | Delay before the first load, in milliseconds |
 | `retryDelay` | `2500` | Delay before retrying after an error, in milliseconds |

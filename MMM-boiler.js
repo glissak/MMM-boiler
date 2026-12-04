@@ -1,5 +1,5 @@
 /* Magic Mirror
- * Module: Pi-Hole Stats
+ * Module: MMM-boiler
  *
  * By Gal Lissak
  * MIT Licensed.
@@ -9,23 +9,17 @@ Module.register("MMM-boiler", {
 
     // Default module config.
     defaults: {
-        updateInterval:  30 * 60 * 1000, // every thirty minutes
+        updateInterval:  30 * 60 * 1000, // time between requests while the boiler is on
         animationSpeed: 1000,
         retryDelay: 2500,
         initialLoadDelay: 1000,
-        modulesHidden: false, // don't change
-    },
-
-    // Define required scripts.
-    getScrips: function() {
-        return ["moment.js"];
+        idleInterval: 10 * 1000 // time between requests while the boiler is off (never shorter than updateInterval)
     },
 
     // Define start sequence.
     start: function() {
         Log.info("Starting module: " + this.name);
 
-        this.items = [];
         this.BoilerData = {};
         this.loaded = false;
         this.scheduleUpdate(this.config.initialLoadDelay);
@@ -76,7 +70,7 @@ Module.register("MMM-boiler", {
     drawBoilerGraph: function(log) {
     	var html = "<div id=\"graph\" style=\"border: 1px solid white; border-radius:3px; height: 30px; width: 100%; padding: 1px; display: inline-block; direction: ltr;\">";
 
-		var now = lastDate = new Date();
+		var now = new Date(), lastDate = now;
 		var lastOperation = "";
 		var sum = [];
 
@@ -127,51 +121,60 @@ Module.register("MMM-boiler", {
 
     updateData: function () {
     	var self = this;
-    	var retry = true;
 
     	var dataRequest = new XMLHttpRequest();
     	dataRequest.open("GET", this.config.url, true);
+    	dataRequest.timeout = 10 * 1000;
     	dataRequest.onreadystatechange = function () {
-    		if (this.readyState === 4) {
-    			if (this.status === 200) {
-    				self.processData(JSON.parse(this.response));
-                }
-                else if (this.status === 0) {
-//                  self.processData(JSON.parse(this.response));
-                }
-                else {
-    				Log.error(self.name + ": Could not load Boiler Data.");
-    			}
+    		if (this.readyState !== 4)
+    			return;
 
-    			if (retry) {
-    				self.scheduleUpdate((self.loaded) ? -1 : self.config.retryDelay);
+    		if (this.status === 200) {
+    			try {
+    				self.processData(this.responseText);
+    			}
+    			catch (err) {
+    				Log.error(self.name + ": bad Boiler Data: " + err.message);
     			}
     		}
+    		else if (this.status !== 0) {
+    			Log.error(self.name + ": Could not load Boiler Data.");
+    		}
+
+    		self.scheduleUpdate(self.nextDelay());
     	};
     	dataRequest.send();
     },
 
-    scheduleUpdate: function(delay) {
-        var nextLoad = this.config.updateInterval;
-        if (typeof delay !== "undefined" && delay >= 0) {
-            nextLoad = delay;
-        }
+    // While the boiler is on, the timer moves every updateInterval; while it is off there is little to see
+    nextDelay: function () {
+    	if (!this.loaded)
+    		return this.config.retryDelay;
 
-        var self = this
-        setTimeout(function() {
-        	self.updateData();
-        }, nextLoad);
+    	return this.BoilerData.Boiler.status ? this.config.updateInterval : Math.max(this.config.updateInterval, this.config.idleInterval);
     },
 
-    processData: function (data) {
-//    	if (!data) {
-    		// Did not receive usable new data.
-//    		return;
-//    	}
+    // Only one request timer is ever pending: a new one replaces the previous one
+    scheduleUpdate: function (delay) {
+        var self = this;
 
-    	this.BoilerData = data;
+        clearTimeout(this.updateTimer);
+        this.updateTimer = setTimeout(function () {
+        	self.updateData();
+        }, delay);
+    },
 
+    processData: function (text) {
+    	var now = Date.now();
+
+    	// Same answer as last time: nothing to redraw. The graph is on a time axis, so it is still redrawn once a minute.
+    	if (text === this.lastText && now - this.lastRender < 60 * 1000)
+    		return;
+
+    	this.BoilerData = JSON.parse(text);
+    	this.lastText = text;
+    	this.lastRender = now;
     	this.loaded = true;
     	this.updateDom(this.config.animationSpeed);
-    },
+    }
 })
